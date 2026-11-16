@@ -265,7 +265,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const I = {
-  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
   speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>',
   slow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></svg>',
   mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
@@ -514,6 +515,7 @@ VIEWS.home = () => {
       <div class="hero-txt"><p class="eyebrow">${greetWord()}</p>
         <button class="say-line big" data-say="${esc(hi.ne)}"><span class="ro">${esc(hi.ro)}</span><span class="en">${esc(hi.en)}</span></button></div>
     </div>
+    ${npStripHTML()}
     <div class="rankbar">
       <div class="row split">
         <span><span class="eyebrow">Rank</span><br><b class="rank-name">${esc(rk.en)}</b> <button class="ro-chip" data-say="${esc(rk.ne)}">${esc(rk.ro)}</button></span>
@@ -523,43 +525,47 @@ VIEWS.home = () => {
       <p class="muted small">${nx ? `${xpAll} XP · ${nx.xp - xpAll} more to ${esc(nx.en)}` : `${xpAll} XP · top rank`}</p>
     </div>
   </section>
+  ${quickHTML(next, nextMode, stop, verb, due)}
   ${HOOKS.home ? HOOKS.home() : ""}
+  ${nepalTodayHTML()}
   <section class="quests">
     <div class="row split"><h2>Today's quests</h2><span class="muted small">+10 XP each · all three: +20 XP and a streak freeze</span></div>
     ${questsFor().map(q => { const v = Math.min(q.n, d[q.key] || 0), ok = qd[q.id]; return `
       <div class="quest ${ok ? "ok" : ""}"><span class="qicon">${ok ? I.check : I.target}</span><span class="qbody"><span>${esc(q.text)}</span><span class="progress"><i style="width:${v / q.n * 100}%"></i></span></span><span class="qn">${v}/${q.n}</span></div>`; }).join("")}
   </section>
-  <details class="explore"><summary>Explore on your own</summary>
-  <section class="cards">
-    <button class="card" data-go="${nextMode}-${next.id}"><span class="k">Continue the trek</span><h3>${esc(stop.place || next.title)}</h3><span class="muted">${esc(next.title)} · ${verb}</span></button>
-    <button class="card" data-go="grammar"><span class="k">How Nepali works</span><h3>Grammar</h3><span class="muted">${gramCount()} of ${(C.grammar || []).length} chapters · A1 → C2</span></button>
-    <button class="card" data-go="culture"><span class="k">Religion, festivals, food</span><h3>Culture</h3><span class="muted">${Object.keys(S.cult).length} of ${(C.culture || []).length} articles read</span></button>
-    <button class="card" data-go="build"><span class="k">Word order</span><h3>Sentence builder</h3><span class="muted">Tap the words into Nepali order</span></button>
-    <button class="card" data-go="read"><span class="k">Devanagari</span><h3>Read Nepali</h3><span class="muted">${Object.values(S.read).filter(x => x.pass).length} of ${(C.reading || []).length} letter groups</span></button>
-    <button class="card" data-go="games"><span class="k">Play</span><h3>Games</h3><span class="muted">Momo Rush, Memory Match, Bargain Bazaar</span></button>
-    <button class="card" data-go="review"><span class="k">Review</span><h3>${due ? due + " phrases due" : "Nothing due"}</h3><span class="muted">Bring phrases back before you forget</span></button>
-    <button class="card" data-go="drill"><span class="k">Hands-free</span><h3>Listening drill</h3><span class="muted">Audio only, for walks and commutes</span></button>
-    <button class="card" data-go="roleplays"><span class="k">Speak your part</span><h3>Role-plays</h3><span class="muted">Branching scenes and conversations</span></button>
-    <button class="card" data-go="mono"><span class="k">Monthly check-in</span><h3>My recordings</h3><span class="muted">${Object.keys(S.mono || {}).length} month${Object.keys(S.mono || {}).length === 1 ? "" : "s"} recorded</span></button>
-  </section>
-  </details>
   <section class="potd">
     <p class="eyebrow">Phrase of the day</p>
     <div class="potd-row"><button class="hear sm" data-say="${esc(pd.ne)}" aria-label="Play">${I.speaker}</button>
       <div><p class="potd-ro">${esc(pd.ro)}</p><p>${esc(pd.en)}</p>${pd.note ? `<p class="note">${esc(pd.note)}</p>` : ""}</div></div>
   </section>
-  ${nepalTodayHTML()}
-  ${trailHTML()}
-  <section class="cards">
-    <button class="card" data-go="badges"><span class="k">Collection</span><h3>Badges</h3><span class="muted">${Object.keys(S.badges).length} of ${BADGES.length} earned</span></button>
-    <button class="card" data-go="path"><span class="k">A1 → C2</span><h3>Your path</h3><span class="muted">${esc(levelNow())} now · ${immHours().toFixed(1)} h of real-world Nepali</span></button>
-    <button class="card" data-go="mine"><span class="k">Sentence mining</span><h3>My phrases</h3><span class="muted">${S.mine.length ? S.mine.length + " phrases you added" : "Add phrases you hear in real life"}</span></button>
-    <button class="card" data-go="sounds"><span class="k">Ear training</span><h3>Sounds of Nepali</h3><span class="muted">The sounds English doesn't have</span></button>
-    <button class="card" data-go="settings"><span class="k">Voice, sound &amp; backup</span><h3>Settings</h3><span class="muted">${esc(Voice.label())}</span></button>
-    ${S.settings.remind && S.settings.remind.on ? "" : `<button class="card" data-go="settings-remind"><span class="k">Stay on track</span><h3>Daily reminder</h3><span class="muted">Get a nudge on days you haven't practised</span></button>`}
-  </section>`;
+  ${trailHTML()}`;
   if (HOOKS.homeWire) HOOKS.homeWire();
+  const clk = setInterval(() => { const el = $app.querySelector("#npclock"); if (el) el.textContent = npTime(); }, 20000), prev = cleanup;
+  cleanup = () => { clearInterval(clk); if (prev) prev(); };
 };
+// Shortcuts to every part of the app, at the top of the home screen.
+function quickHTML(next, nextMode, stop, verb, due) {
+  const nMono = Object.keys(S.mono || {}).length;
+  const Q = [
+    [`${nextMode}-${next.id}`, "Continue the trek", `${stop.place || next.title} · ${verb}`],
+    ["grammar", "Grammar", `${gramCount()} of ${(C.grammar || []).length} chapters`],
+    ["culture", "Culture", `${Object.keys(S.cult).length} of ${(C.culture || []).length} read`],
+    ["review", "Review", due ? `${due} due` : "Nothing due"],
+    ["build", "Sentence builder", "Word order"],
+    ["read", "Read Nepali", `${Object.values(S.read).filter(x => x.pass).length} of ${(C.reading || []).length} letter groups`],
+    ["games", "Games", "Momo Rush and more"],
+    ["drill", "Listening drill", "Hands-free audio"],
+    ["roleplays", "Role-plays", "Speak your part"],
+    ["sounds", "Sounds of Nepali", "Ear training"],
+    ["mine", "My phrases", S.mine.length ? `${S.mine.length} added` : "Add what you hear"],
+    ["mono", "My recordings", `${nMono} month${nMono === 1 ? "" : "s"}`],
+    ["path", "Your path", `${levelNow()} · ${immHours().toFixed(1)} h real Nepali`],
+    ["badges", "Badges", `${Object.keys(S.badges).length} of ${BADGES.length}`],
+    S.settings.remind && S.settings.remind.on ? null : ["settings-remind", "Daily reminder", "Get a nudge"],
+    ["settings", "Settings", "Voice, sound, backup"]
+  ].filter(Boolean);
+  return `<nav class="quick" aria-label="Sections">${Q.map(([g, t, s], i) => `<button class="qbtn ${i ? "" : "lead"}" data-go="${esc(g)}"><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join("")}</nav>`;
+}
 
 function trailHTML() {
   const cur = C.units.find(u => !S.done[u.id + ":speak"]);
@@ -1263,21 +1269,103 @@ const cultPassed = id => !!(S.cult[id] && S.cult[id].pass);
 const FACTS = (C.culture || []).flatMap(c => c.facts.map(f => ({ f, id: c.id })));
 const seedOf = (t, salt = 0) => { let h = 7 + salt; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 const factOfDay = () => FACTS[seedOf(day(), 3) % FACTS.length];
-// Nepali (Bikram Sambat) month, approximately: months start around the 14th–17th of Western months; Baisakh ≈ mid-April.
-function bsNow(d = new Date()) {
-  let i = (d.getMonth() - 3 + 12) % 12; if (d.getDate() < 15) i = (i + 11) % 12;
-  const y = d.getFullYear() + ((d.getMonth() > 3 || (d.getMonth() === 3 && d.getDate() >= 14)) ? 57 : 56);
-  return { m: C.months[i], i, y };
+/* Nepal's date and time. Nepal is on UTC+5:45 all year (no daylight saving), so "today" is Nepal's day, not the phone's. */
+const npClock = () => new Date(Date.now() + 345 * 60000); // read with getUTC*
+const npTime = () => { const t = npClock(); return String(t.getUTCHours()).padStart(2, "0") + ":" + String(t.getUTCMinutes()).padStart(2, "0"); };
+const neNum = n => String(n).replace(/\d/g, c => "०१२३४५६७८९"[c]);
+// Bikram Sambat month lengths (they vary year to year and are set by the calendar committee). 1 Baisakh 2082 = 14 April 2025.
+// Same table in nepali-date-converter 3.4.2, nepali-date-library 1.1.16 and bikram-sambat 1.8.1. Years after 2083 are projections: check them against the official calendar each new year.
+const BS_START = { y: 2082, ad: Date.UTC(2025, 3, 14) };
+const BS_DAYS = {
+  2082: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+  2083: [31, 31, 32, 31, 31, 31, 30, 29, 30, 29, 30, 30],
+  2084: [31, 31, 32, 31, 31, 30, 30, 30, 29, 30, 30, 30],
+  2085: [31, 32, 31, 32, 30, 31, 30, 30, 29, 30, 30, 30],
+  2086: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30],
+  2087: [31, 31, 32, 31, 31, 31, 30, 30, 29, 30, 30, 30],
+  2088: [30, 31, 32, 32, 30, 31, 30, 30, 29, 30, 30, 30],
+  2089: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30],
+  2090: [30, 32, 31, 32, 31, 30, 30, 30, 29, 30, 30, 30]
+};
+const adDay = t => Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+function bsExact(t = npClock()) {
+  let n = Math.round((adDay(t) - BS_START.ad) / 864e5);
+  if (n < 0) return null;
+  for (let y = BS_START.y; BS_DAYS[y]; y++) for (let i = 0; i < 12; i++) { if (n < BS_DAYS[y][i]) return { y, i, d: n + 1, len: BS_DAYS[y][i], m: C.months[i] }; n -= BS_DAYS[y][i]; }
+  return null;
+}
+// Exact date from the table; past its end, the approximate month (months start around the 14th–17th of Western months).
+function bsNow() {
+  const x = bsExact(); if (x) return x;
+  const d = npClock(), M = d.getUTCMonth(), D = d.getUTCDate();
+  let i = (M - 3 + 12) % 12; if (D < 15) i = (i + 11) % 12;
+  return { m: C.months[i], i, y: d.getUTCFullYear() + ((M > 3 || (M === 3 && D >= 14)) ? 57 : 56) };
+}
+// AD date of a BS date, for festivals fixed on the Nepali calendar.
+function bsToAd(y, i, d) {
+  let n = d - 1; for (let yy = BS_START.y; yy < y; yy++) { if (!BS_DAYS[yy]) return null; n += BS_DAYS[yy].reduce((a, b) => a + b, 0); }
+  if (!BS_DAYS[y]) return null; for (let k = 0; k < i; k++) n += BS_DAYS[y][k];
+  return BS_START.ad + n * 864e5;
+}
+const WEEK = [["आइतबार", "Aaitabaar", "Sunday"], ["सोमबार", "Sombaar", "Monday"], ["मङ्गलबार", "Mangalbaar", "Tuesday"], ["बुधबार", "Budhabaar", "Wednesday"], ["बिहीबार", "Bihibaar", "Thursday"], ["शुक्रबार", "Shukrabaar", "Friday"], ["शनिबार", "Shanibaar", "Saturday"]];
+// Six seasons (ritu) of two Nepali months each; Basanta is Chait and Baisakh.
+const RITU = [["बसन्त", "Basanta", "spring"], ["ग्रीष्म", "Grishma", "the hot season"], ["वर्षा", "Barsaa", "the monsoon"], ["शरद", "Sharad", "autumn"], ["हेमन्त", "Hemanta", "the cool season"], ["शिशिर", "Shishir", "winter"]];
+const rituOf = i => RITU[Math.floor(((i + 1) % 12) / 2)];
+// Festivals and national days that move each year: dates from the Ministry of Home Affairs list of public holidays for 2083 BS
+// (14 April 2026 – 13 April 2027). Add the 2084 list when it is published (around March 2027). [AD date, name, Nepali, what happens]
+const FEST_LUNAR = [
+  ["2026-12-24", "Yomari Punhi", "योमरी पुन्ही", "The harvest full moon: Newar families steam yomari, rice-flour dumplings filled with molasses and sesame."],
+  ["2026-12-30", "Tamu Losar", "तमु ल्होसार", "The Gurung new year: dances, feasts and traditional dress, biggest in Pokhara."],
+  ["2027-01-11", "Prithvi Jayanti", "पृथ्वी जयन्ती", "National Unity Day, the birthday of King Prithvi Narayan Shah, who unified Nepal."],
+  ["2027-01-30", "Martyrs' Day", "शहीद दिवस", "Remembers those who died fighting the Rana regime."],
+  ["2027-02-07", "Sonam Losar", "सोनाम ल्होसार", "The Tamang new year at the new moon of Maagh: dances and family feasts."],
+  ["2027-02-11", "Saraswati Puja", "सरस्वती पूजा", "Basanta Panchami: students honour Saraswati, goddess of learning, and small children write their first letters."],
+  ["2027-02-19", "Democracy Day", "प्रजातन्त्र दिवस", "Marks the end of Rana rule in 1951."],
+  ["2027-03-06", "Maha Shivaratri", "महाशिवरात्रि", "Shiva's great night: pilgrims and sadhus at Pashupatinath and bonfires against the cold."],
+  ["2027-03-09", "Gyalpo Losar", "ग्याल्पो ल्होसार", "The Sherpa and Tibetan new year: new prayer flags at Boudhanath."],
+  ["2027-03-21", "Holi", "होली", "Fagu Purnima: coloured powder and water in the hills; the Terai plays Holi the next day."],
+  ["2027-04-06", "Ghode Jatra", "घोडेजात्रा", "Horse races and army parades at Tundikhel in Kathmandu."]
+];
+// Festivals fixed on the Nepali calendar: [month index, day, name, Nepali, what happens]
+const FEST_BS = [
+  [0, 1, "Nepali New Year", "नयाँ वर्ष", "Baisakh 1: family visits, New Year greetings and Bisket Jatra in Bhaktapur."],
+  [2, 15, "Paddy Day", "धान दिवस", "Asaar 15: rice planting in the mud, with yoghurt and beaten rice (dahi chiuraa)."],
+  [5, 3, "Constitution Day", "संविधान दिवस", "Asoj 3: the day Nepal's 2015 constitution came into force."],
+  [9, 1, "Maghe Sankranti", "माघे सङ्क्रान्ति", "Maagh 1: sesame sweets, sweet potatoes and ghee as the days start to warm."]
+];
+function nextFest() {
+  const now = adDay(npClock()), bs = bsNow(), all = FEST_LUNAR.map(([d, en, ne, note]) => ({ t: Date.parse(d + "T00:00:00Z"), en, ne, note }));
+  for (const y of [bs.y, bs.y + 1]) for (const [i, d, en, ne, note] of FEST_BS) { const t = bsToAd(y, i, d); if (t != null) all.push({ t, en, ne, note }); }
+  return all.filter(f => f.t >= now).sort((a, b) => a.t - b.t)[0] || null;
+}
+const fmtAd = t => new Date(t).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" });
+// The strip under the greeting: today's Nepali date, Kathmandu time, season and the next festival.
+function npStripHTML() {
+  const t = npClock(), bs = bsNow(), w = WEEK[t.getUTCDay()]; if (!bs.m) return "";
+  const r = rituOf(bs.i), f = nextFest(), days = f ? Math.round((f.t - adDay(t)) / 864e5) : 0;
+  const ahead = 345 + new Date().getTimezoneOffset(), ah = Math.abs(ahead), off = ahead ? `${Math.floor(ah / 60) ? Math.floor(ah / 60) + " h " : ""}${ah % 60 ? ah % 60 + " min " : ""}${ahead > 0 ? "ahead of you" : "behind you"}` : "same time as you";
+  const neDate = `${w[0]}, ${bs.m.ne} ${bs.d ? neNum(bs.d) + ", " : ""}${neNum(bs.y)}`;
+  return `<div class="np-strip">
+    <button class="np-date" data-say="${esc(neDate)}" aria-label="Today in Nepal: hear it"><span class="eyebrow">Today in Nepal</span>
+      <span class="deva np-ne">${esc(neDate)}</span>
+      <span class="np-ro">${esc(w[1])}, ${esc(bs.m.ro)} ${bs.d ? bs.d + ", " : ""}${bs.y} BS <span class="muted">· ${esc(w[2])}${bs.d ? `, day ${bs.d} of ${bs.len}` : ""}</span></span></button>
+    <div class="np-chips">
+      <span class="chip" title="Nepal is on UTC+5:45">${I.clock || ""}Kathmandu <b id="npclock">${npTime()}</b> <span class="muted">${esc(off)}</span></span>
+      <button class="chip" data-say="${esc(r[0])}" title="The six Nepali seasons (ritu)"><span class="deva">${esc(r[0])}</span> ${esc(r[1])} · ${esc(r[2])}</button>
+      ${f ? `<button class="chip fest-chip" data-go="culture">${days ? `${esc(f.en)} in ${days} day${days > 1 ? "s" : ""}` : `Today: ${esc(f.en)}!`}</button>` : ""}
+    </div></div>`;
 }
 const artOf = (key, cls = "") => `<span class="artbox ${cls}">${(C.art || {})[key] || ""}</span>`;
 function nepalTodayHTML() {
-  const fd = factOfDay(), bs = bsNow();
+  const fd = factOfDay(), bs = bsNow(), f = nextFest();
   if (!fd || !bs.m) return "";
+  const days = f ? Math.round((f.t - adDay(npClock())) / 864e5) : 0;
   return `<section class="nepal-today">
     <div class="row split"><h2>Nepal today</h2><button class="btn small ghost" data-go="culture">Culture →</button></div>
     <div class="cards">
-      <button class="card month-card" data-go="culture"><span class="k">This month · ${bs.y} BS</span><h3><span class="deva">${esc(bs.m.ne)}</span> ${esc(bs.m.ro)}</h3><span class="muted small">${esc(bs.m.g)}</span><span>${esc(bs.m.fest)}</span></button>
+      ${f ? `<button class="card fest-card" data-go="culture"><span class="k">Next festival · ${days ? `in ${days} day${days > 1 ? "s" : ""}` : "today"}</span><h3>${esc(f.en)} <span class="deva">${esc(f.ne)}</span></h3><span class="muted small">${esc(fmtAd(f.t))}</span><span>${esc(f.note)}</span></button>` : ""}
       <button class="card fact-card" data-go="cult-${fd.id}">${artOf(CULT[fd.id].art, "thumb")}<span class="k">Did you know?</span><span class="fact">${esc(fd.f)}</span><span class="muted small">Read: ${esc(CULT[fd.id].title)} →</span></button>
+      <button class="card month-card" data-go="culture"><span class="k">This month · ${bs.y} BS</span><h3><span class="deva">${esc(bs.m.ne)}</span> ${esc(bs.m.ro)}</h3><span class="muted small">${esc(bs.m.g)}</span><span>${esc(bs.m.fest)}</span></button>
     </div></section>`;
 }
 
